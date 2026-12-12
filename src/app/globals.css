@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  --paper-bg: #efe6d2;
+  --paper-card: #fbf6ea;
+  --paper-dark: #e4d6b8;
+  --board-blue: #1973b8;
+  --board-blue-dark: #115387;
+  --ink: #1c1917;
+  --ink-muted: #57534e;
+  --border-ink: #292524;
+}
+
+html,
+body {
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(rgba(120, 95, 60, 0.08) 1px, transparent 0),
+    linear-gradient(180deg, #f3ebda 0%, #eadec5 100%);
+  background-size: 20px 20px, 100% 100%;
+  color: var(--ink);
+  font-family: var(--font-sans-retro), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono-retro), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Classic embossed paper card look */
+.retro-card {
+  background-color: var(--paper-card);
+  border: 2px solid #292524;
+  box-shadow: 3px 3px 0px #292524;
+}
+
+.retro-card-sm {
+  background-color: var(--paper-card);
+  border: 1.5px solid #292524;
+  box-shadow: 2px 2px 0px #292524;
+}
+
+.retro-btn {
+  border: 2px solid #1c1917;
+  box-shadow: 2px 2px 0px #1c1917;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.retro-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px #1c1917;
+}
+
+.retro-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #1c1917;
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 40s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e4d6b8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #8c7a5b;
+  border-radius: 4px;
+  border: 2px solid #e4d6b8;
+}
