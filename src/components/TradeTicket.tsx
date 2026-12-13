@@ -131,19 +131,8 @@ export function TradeTicket({
       <div className="my-3.5 rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] p-3">
         <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-stone-600">
           <span>Quotation History</span>
-          <span className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[#1973b8]">
-              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#1c1917] bg-[#1973b8] text-[8px] font-black text-white">
-                S
-              </span>
-              {stock.splits}
-            </span>
-            <span className="inline-flex items-center gap-1 text-rose-700">
-              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#1c1917] bg-rose-700 text-[8px] font-black text-white">
-                ✕
-              </span>
-              {stock.crashes}
-            </span>
+          <span>
+            Splits: {stock.splits} • Crashes: {stock.crashes}
           </span>
         </div>
         <Sparkline
