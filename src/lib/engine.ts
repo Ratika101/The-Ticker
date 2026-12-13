@@ -314,10 +314,7 @@ export function runMarketTick(
   const newLog: TickLog = {
     tickNumber: nextTick,
     sessionLabel,
-    timestamp: new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+    timestamp: new Date().toISOString(),
     results,
   };
 

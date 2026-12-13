@@ -9,6 +9,20 @@ interface MarketLogProps {
   logs: TickLog[];
 }
 
+function formatLogTimestamp(raw: string): string {
+  // Handle ISO timestamps by formatting in the viewer's local timezone
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime()) && raw.includes("T")) {
+    return parsed.toLocaleString([], {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+  return raw;
+}
+
 export function MarketLog({ logs }: MarketLogProps) {
   if (logs.length === 0) {
     return (
@@ -37,7 +51,9 @@ export function MarketLog({ logs }: MarketLogProps) {
                 {log.sessionLabel}
               </span>
             </div>
-            <span className="font-mono text-xs text-sky-100">{log.timestamp}</span>
+            <span className="font-mono text-xs text-sky-100">
+              {formatLogTimestamp(log.timestamp)}
+            </span>
           </div>
 
           <div className="overflow-x-auto">
