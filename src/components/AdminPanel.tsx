@@ -11,7 +11,6 @@ import {
   RotateCcw,
   Bell,
   Users,
-  Plus,
   Trash2,
   BarChart3,
 } from "lucide-react";
@@ -22,7 +21,6 @@ interface AdminPanelProps {
   onUpdateStock: (stockId: string, patch: Partial<Stock>) => void;
   onRingBell: () => void;
   onResetGame: () => void;
-  onAddPlayer: (name: string) => void;
   onRemovePlayer: (playerId: string) => void;
 }
 
@@ -32,11 +30,9 @@ export function AdminPanel({
   onUpdateStock,
   onRingBell,
   onResetGame,
-  onAddPlayer,
   onRemovePlayer,
 }: AdminPanelProps) {
   const { settings, stocks, players } = state;
-  const [newPlayerName, setNewPlayerName] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
 
   const buckets = getMovementBuckets(settings);
@@ -51,14 +47,6 @@ export function AdminPanel({
     const next: [string, string, string] = [...settings.scheduleLabels];
     next[idx] = val;
     onUpdateSettings({ scheduleLabels: next });
-  };
-
-  const handleAddPlayerSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newPlayerName.trim();
-    if (!trimmed) return;
-    onAddPlayer(trimmed);
-    setNewPlayerName("");
   };
 
   return (
@@ -422,26 +410,9 @@ export function AdminPanel({
 
       {/* Players Manager */}
       <div className="retro-card rounded-xl p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-display text-base font-black text-[#1c1917] uppercase">
-            <Users className="h-4 w-4 text-[#1973b8]" />
-            Traders ({players.length})
-          </div>
-          <form onSubmit={handleAddPlayerSubmit} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newPlayerName}
-              onChange={(e) => setNewPlayerName(e.target.value)}
-              placeholder="Add friend's name..."
-              className="rounded-lg border-2 border-[#1c1917] bg-white px-3 py-1.5 text-xs font-semibold text-[#1c1917] outline-none focus:border-[#1973b8]"
-            />
-            <button
-              type="submit"
-              className="retro-btn inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 font-mono text-xs font-black text-[#fbf6ea]"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add
-            </button>
-          </form>
+        <div className="mb-4 flex flex-wrap items-center gap-2 font-display text-base font-black text-[#1c1917] uppercase">
+          <Users className="h-4 w-4 text-[#1973b8]" />
+          Traders ({players.length})
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

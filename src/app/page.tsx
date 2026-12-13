@@ -3,11 +3,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { GameSettings, GameState, Player, Stock } from "@/lib/types";
 import {
-  createInitialGameState,
   formatCurrency,
   getNetWorth,
   getPortfolioValue,
-  runMarketTick,
 } from "@/lib/engine";
 import { TickerTape } from "@/components/TickerTape";
 import { QuotationBoard } from "@/components/QuotationBoard";
@@ -35,8 +33,6 @@ import {
   BarChart3,
 } from "lucide-react";
 
-const STORAGE_KEY = "the-ticker-game-state-v1";
-
 type TabKey = "market" | "tape" | "leaderboard" | "odds" | "admin";
 
 const GUEST_PLAYER: Player = {
@@ -52,8 +48,9 @@ const GUEST_PLAYER: Player = {
 };
 
 export default function Home() {
-  const [mode, setMode] = useState<"loading" | "local" | "supabase">("loading");
-  const [state, setState] = useState<GameState>(() => createInitialGameState());
+  const [state, setState] = useState<GameState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [sessionPlayerId, setSessionPlayerId] = useState<string | null>(null);
   const [authModal, setAuthModal] = useState<"trader" | "admin" | null>(null);
@@ -69,81 +66,76 @@ export default function Home() {
     }, 3500);
   }, []);
 
-  // Fetch live state from /api/state (falls back cleanly to localStorage if Supabase not configured yet)
+  // Load the shared game state from Supabase through the server API.
   const syncFromServer = useCallback(async () => {
+    setIsSyncing(true);
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
-      if (!res.ok) return;
       const data = await res.json();
-
-      if (data.mode === "supabase" && data.state) {
-        setMode("supabase");
-        setState(data.state);
-        setSessionPlayerId(data.session?.playerId || null);
-        setIsAdmin(Boolean(data.session?.isAdmin));
-        if (data.bellsRang > 0) {
-          showToast(
-            `${data.bellsRang === 1 ? "A scheduled bell just rang!" : `${data.bellsRang} scheduled bells rang!`} Board updated.`
-          );
-        }
-        return;
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load game state from Supabase.");
+      }
+      if (data.mode !== "supabase" || !data.state) {
+        throw new Error("Supabase is not configured or returned no game state.");
       }
 
-      // Local preview fallback
-      setMode((prev) => {
-        if (prev === "loading") {
-          try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-              const parsed = JSON.parse(saved) as GameState;
-              if (parsed && Array.isArray(parsed.stocks) && Array.isArray(parsed.players)) {
-                setState(parsed);
-              }
-            }
-          } catch {
-            // ignore
-          }
-          setIsAdmin(true);
-        }
-        return "local";
-      });
-    } catch {
-      setMode("local");
-      setIsAdmin(true);
+      setState(data.state);
+      setLoadError(null);
+      setSessionPlayerId(data.session?.playerId || null);
+      setIsAdmin(Boolean(data.session?.isAdmin));
+      if (data.bellsRang > 0) {
+        showToast(
+          `${data.bellsRang === 1 ? "A scheduled bell just rang!" : `${data.bellsRang} scheduled bells rang!`} Board updated.`
+        );
+      }
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : "Could not connect to Supabase."
+      );
+    } finally {
+      setIsSyncing(false);
     }
-  }, []);
+  }, [showToast]);
 
-  // Initial load + 10-second live multiplayer refresh when connected to Supabase
+  // Initial load.
   useEffect(() => {
     syncFromServer();
   }, [syncFromServer]);
 
+  // Keep the shared state fresh while the page is open.
   useEffect(() => {
-    if (mode !== "supabase") return;
+    if (!state) return;
     const interval = setInterval(() => {
       syncFromServer();
     }, 10000);
     return () => clearInterval(interval);
-  }, [mode, syncFromServer]);
+  }, [state, syncFromServer]);
 
-  // Persist to localStorage only in local mode
-  useEffect(() => {
-    if (mode !== "local") return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore
-    }
-  }, [state, mode]);
+  if (!state) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#fbf6ea] p-6 text-center text-[#1c1917]">
+        <p className="font-mono text-sm" role={loadError ? "alert" : "status"}>
+          {loadError || "Connecting to Supabase..."}
+        </p>
+        {loadError && (
+          <button
+            onClick={syncFromServer}
+            disabled={isSyncing}
+            className="retro-btn cursor-pointer rounded-lg bg-[#1973b8] px-4 py-2 font-mono text-xs font-black uppercase text-[#fbf6ea] enabled:hover:bg-[#125d98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1c1917] disabled:cursor-default disabled:opacity-70"
+          >
+            {isSyncing ? "Retrying..." : "Retry connection"}
+          </button>
+        )}
+      </main>
+    );
+  }
 
   const activePlayer: Player =
-    mode === "supabase"
-      ? state.players.find((p) => p.id === sessionPlayerId) || GUEST_PLAYER
-      : state.players.find((p) => p.id === state.activePlayerId) ||
-        state.players[0] ||
-        GUEST_PLAYER;
+    state.players.find((p) => p.id === sessionPlayerId) || GUEST_PLAYER;
 
-  const isSignedIn = mode === "local" || Boolean(sessionPlayerId);
+  const isSignedIn = Boolean(sessionPlayerId);
   const selectedStock =
     state.stocks.find((s) => s.id === selectedStockId) || state.stocks[0];
 
@@ -164,34 +156,18 @@ export default function Home() {
 
   // --- Actions ---
   const handleRingBell = async () => {
-    if (mode === "supabase") {
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "ring_bell" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Could not ring bell.");
-        return;
-      }
-      await syncFromServer();
-      showToast(`${data.latestLog?.sessionLabel || "Bell"} rang! All 10 stocks updated.`);
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ring_bell" }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Could not ring bell.");
       return;
     }
-
-    setState((prev) => {
-      const next = runMarketTick(prev);
-      const latest = next.logs[0];
-      const splits = latest.results.filter((r) => r.special === "SPLIT").length;
-      const crashes = latest.results.filter((r) => r.special === "CRASH").length;
-      let summary = `${latest.sessionLabel} rang! All 10 stocks updated.`;
-      if (splits > 0 || crashes > 0) {
-        summary += ` (${splits} split${splits === 1 ? "" : "s"}, ${crashes} crash${crashes === 1 ? "" : "es"}!)`;
-      }
-      showToast(summary);
-      return next;
-    });
+    await syncFromServer();
+    showToast(`${data.latestLog?.sessionLabel || "Bell"} rang! All 10 stocks updated.`);
   };
 
   const handleTrade = async (
@@ -199,57 +175,26 @@ export default function Home() {
     side: "BUY" | "SELL",
     shares: number
   ) => {
+    if (!sessionPlayerId) {
+      setAuthModal("trader");
+      return;
+    }
+
     const stock = state.stocks.find((s) => s.id === stockId);
     if (!stock) return;
     const total = Number(((shares * stock.price) / 100).toFixed(2));
 
-    if (mode === "supabase") {
-      if (!sessionPlayerId) {
-        setAuthModal("trader");
-        return;
-      }
-      const res = await fetch("/api/trade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stockId, side, shares }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Order failed.");
-        return;
-      }
-      await syncFromServer();
-      showToast(
-        `${side === "BUY" ? "Bought" : "Sold"} ${shares.toLocaleString()} ${stock.symbol} for ${formatCurrency(total)}`
-      );
+    const res = await fetch("/api/trade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stockId, side, shares }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Order failed.");
       return;
     }
-
-    setState((prev) => {
-      const players = prev.players.map((p) => {
-        if (p.id !== prev.activePlayerId) return p;
-        const currentShares = p.holdings[stockId] || 0;
-        if (side === "BUY") {
-          if (total > p.cash + 0.001) return p;
-          return {
-            ...p,
-            cash: Number((p.cash - total).toFixed(2)),
-            holdings: { ...p.holdings, [stockId]: currentShares + shares },
-            lastTradeAt: Date.now(),
-          };
-        } else {
-          if (shares > currentShares) return p;
-          return {
-            ...p,
-            cash: Number((p.cash + total).toFixed(2)),
-            holdings: { ...p.holdings, [stockId]: currentShares - shares },
-            lastTradeAt: Date.now(),
-          };
-        }
-      });
-      return { ...prev, players };
-    });
-
+    await syncFromServer();
     showToast(
       `${side === "BUY" ? "Bought" : "Sold"} ${shares.toLocaleString()} ${stock.symbol} for ${formatCurrency(total)}`
     );
@@ -257,128 +202,72 @@ export default function Home() {
 
   const handleEmergencyLoan = async () => {
     if (!canBorrow) return;
-    if (mode === "supabase") {
-      const res = await fetch("/api/loan", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Loan request failed.");
-        return;
-      }
-      await syncFromServer();
-      showToast(`Emergency loan granted!`);
+    const res = await fetch("/api/loan", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Loan request failed.");
       return;
     }
-
-    const { loanAmount, loanFee } = state.settings;
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) =>
-        p.id === prev.activePlayerId
-          ? {
-              ...p,
-              cash: Number((p.cash + loanAmount).toFixed(2)),
-              hasBorrowed: true,
-              loanOwed: loanAmount + loanFee,
-            }
-          : p
-      ),
-    }));
-    showToast(
-      `Borrowed ${formatCurrency(loanAmount)} (${formatCurrency(loanAmount + loanFee)} due at game end).`
-    );
+    await syncFromServer();
+    showToast("Emergency loan granted!");
   };
 
   const handleUpdateSettings = async (patch: Partial<GameSettings>) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, ...patch },
-    }));
-    if (mode === "supabase") {
-      await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_settings", patch }),
-      });
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update_settings", patch }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Could not update settings.");
+      return;
     }
+    await syncFromServer();
   };
 
   const handleUpdateStock = async (stockId: string, patch: Partial<Stock>) => {
-    setState((prev) => ({
-      ...prev,
-      stocks: prev.stocks.map((s) => (s.id === stockId ? { ...s, ...patch } : s)),
-    }));
-    if (mode === "supabase") {
-      await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_stock", stockId, patch }),
-      });
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "update_stock", stockId, patch }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || "Could not update stock.");
+      return;
     }
+    await syncFromServer();
   };
 
   const handleResetGame = async () => {
-    if (mode === "supabase") {
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "reset_game" }),
-      });
-      if (res.ok) {
-        await syncFromServer();
-        showToast("Game reset to Day 1 — all stocks back to 100 PAR!");
-      }
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reset_game" }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      showToast(data.error || "Could not reset game.");
       return;
     }
-    const fresh = createInitialGameState(state.settings);
-    setState(fresh);
+    await syncFromServer();
     showToast("Game reset to Day 1 — all stocks back to 100 PAR!");
   };
 
-  const handleAddPlayer = (name: string) => {
-    if (mode === "supabase") {
-      showToast("In live mode, friends join directly with their Name + 4-digit PIN!");
-      return;
-    }
-    const id = `player-${Date.now()}`;
-    setState((prev) => ({
-      ...prev,
-      players: [
-        ...prev.players,
-        {
-          id,
-          name,
-          isAdmin: false,
-          cash: prev.settings.startingCash,
-          holdings: {},
-          hasBorrowed: false,
-          loanOwed: 0,
-          totalDividends: 0,
-          lastTradeAt: null,
-        },
-      ],
-    }));
-    showToast(`Added ${name} with ${formatCurrency(state.settings.startingCash)}`);
-  };
-
   const handleRemovePlayer = async (playerId: string) => {
-    if (mode === "supabase") {
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "remove_player", playerId }),
-      });
-      if (res.ok) {
-        await syncFromServer();
-        showToast("Trader removed.");
-      }
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remove_player", playerId }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      showToast(data.error || "Could not remove trader.");
       return;
     }
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.filter((p) => p.id !== playerId),
-      activePlayerId:
-        prev.activePlayerId === playerId ? prev.players[0].id : prev.activePlayerId,
-    }));
+    await syncFromServer();
+    showToast("Trader removed.");
   };
 
   const handleLogout = async () => {
@@ -444,22 +333,7 @@ export default function Home() {
 
           {/* Right Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            {mode === "local" ? (
-              <select
-                value={state.activePlayerId}
-                onChange={(e) =>
-                  setState((prev) => ({ ...prev, activePlayerId: e.target.value }))
-                }
-                className="rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] px-3 py-2 font-mono text-xs font-bold text-[#1c1917] outline-none focus:border-[#1973b8]"
-                title="Switch active player (local preview)"
-              >
-                {state.players.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    Trader: {p.name}
-                  </option>
-                ))}
-              </select>
-            ) : isSignedIn ? (
+            {isSignedIn ? (
               <div className="flex items-center gap-2">
                 <span className="rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] px-3 py-1.5 font-mono text-xs font-black text-[#1c1917]">
                   {activePlayer.name}
@@ -552,8 +426,20 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        {loadError && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-rose-800 bg-rose-100 p-3 font-mono text-xs text-rose-950"
+            role="alert"
+          >
+            <span>Could not sync state from Supabase: {loadError}</span>
+            <span className="font-bold" role="status">
+              {isSyncing ? "Retrying..." : "Waiting for next retry..."}
+            </span>
+          </div>
+        )}
+
         {/* Live Sign-in Prompt Banner if browsing as Guest */}
-        {mode === "supabase" && !isSignedIn && (
+        {!isSignedIn && (
           <div className="retro-card flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#f8e7b5] p-4">
             <div>
               <h2 className="font-display text-base font-black text-[#1c1917] uppercase">
@@ -693,7 +579,6 @@ export default function Home() {
             onUpdateStock={handleUpdateStock}
             onRingBell={handleRingBell}
             onResetGame={handleResetGame}
-            onAddPlayer={handleAddPlayer}
             onRemovePlayer={handleRemovePlayer}
           />
         )}
