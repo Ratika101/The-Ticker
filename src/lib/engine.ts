@@ -101,21 +101,6 @@ export function createInitialPlayers(startingCash = 5000): Player[] {
   ];
 }
 
-export function createInitialGameState(
-  customSettings?: Partial<GameSettings>
-): GameState {
-  const settings: GameSettings = { ...DEFAULT_SETTINGS, ...customSettings };
-  return {
-    tickNumber: 0,
-    nextSessionIndex: 0,
-    stocks: createInitialStocks(settings.parValue),
-    players: createInitialPlayers(settings.startingCash),
-    activePlayerId: "player-admin",
-    logs: [],
-    settings,
-  };
-}
-
 /**
  * Computes the weighted probability distribution for movement steps (e.g., 5, 10, ..., 100).
  * Higher point jumps have exponentially lower probability.

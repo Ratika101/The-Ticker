@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ mode: "local" });
+    return NextResponse.json(
+      { error: "Supabase is not configured. Configure the server environment and try again." },
+      { status: 503 }
+    );
   }
 
   try {
