@@ -1,7 +1,4 @@
--- ============================================================
--- STOCK TICKER (1937 Live Exchange) - Supabase Database Setup
--- Paste this entire script into Supabase -> SQL Editor -> Run
--- ============================================================
+-- Initial schema for the shared Ticker game state and players.
 
 -- 1. Main shared game state (single row: id = 'main')
 create table if not exists public.game_state (
