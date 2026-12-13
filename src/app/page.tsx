@@ -665,6 +665,7 @@ export default function Home() {
                     stock={selectedStock}
                     player={activePlayer}
                     settings={state.settings}
+                    logs={state.logs}
                     onTrade={handleTrade}
                   />
                 </div>

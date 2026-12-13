@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { GameSettings, Player, Stock } from "@/lib/types";
+import { GameSettings, Player, SpecialEvent, Stock, TickLog } from "@/lib/types";
 import { formatCurrency, formatPointsAsDollars } from "@/lib/engine";
 import { Sparkline } from "./Sparkline";
 import { ArrowUpRight, ArrowDownRight, Coins, AlertTriangle } from "lucide-react";
@@ -10,6 +10,7 @@ interface TradeTicketProps {
   stock: Stock;
   player: Player;
   settings: GameSettings;
+  logs?: TickLog[];
   onTrade: (stockId: string, side: "BUY" | "SELL", shares: number) => void;
 }
 
@@ -19,6 +20,7 @@ export function TradeTicket({
   stock,
   player,
   settings,
+  logs = [],
   onTrade,
 }: TradeTicketProps) {
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
@@ -44,6 +46,28 @@ export function TradeTicket({
     cooldownRemainingSec === 0 &&
     shares > 0 &&
     (side === "BUY" ? orderTotal <= player.cash + 0.001 : shares <= ownedShares);
+
+  // Backfill split/crash event markers from Market Tape logs for older history points
+  const enrichedHistory = useMemo(() => {
+    if (!logs.length) return stock.history;
+    const specialByTick = new Map<number, "SPLIT" | "CRASH">();
+    for (const log of logs) {
+      const r = log.results.find((res) => res.stockId === stock.id);
+      if (r && (r.special === "SPLIT" || r.special === "CRASH")) {
+        specialByTick.set(log.tickNumber, r.special);
+      }
+    }
+    return stock.history.map((pt) => {
+      const resolvedSpecial: SpecialEvent =
+        pt.special && pt.special !== "NONE"
+          ? pt.special
+          : specialByTick.get(pt.tick) || "NONE";
+      return {
+        ...pt,
+        special: resolvedSpecial,
+      };
+    });
+  }, [stock.history, stock.id, logs]);
 
   const isAbovePar = stock.price > settings.parValue;
 
@@ -107,16 +131,27 @@ export function TradeTicket({
       <div className="my-3.5 rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] p-3">
         <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-stone-600">
           <span>Quotation History</span>
-          <span>
-            Splits: {stock.splits} • Crashes: {stock.crashes}
+          <span className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[#1973b8]">
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#1c1917] bg-[#1973b8] text-[8px] font-black text-white">
+                S
+              </span>
+              {stock.splits}
+            </span>
+            <span className="inline-flex items-center gap-1 text-rose-700">
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#1c1917] bg-rose-700 text-[8px] font-black text-white">
+                ✕
+              </span>
+              {stock.crashes}
+            </span>
           </span>
         </div>
         <Sparkline
-          data={stock.history}
+          data={enrichedHistory}
           color={stock.color}
           parValue={settings.parValue}
           splitThreshold={settings.splitThreshold}
-          height={115}
+          height={120}
           showAxes
         />
       </div>

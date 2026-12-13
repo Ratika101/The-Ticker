@@ -295,7 +295,7 @@ export function runMarketTick(
 
     const history = [
       ...stock.history.slice(-29),
-      { tick: nextTick, price: newPrice, label: sessionLabel },
+      { tick: nextTick, price: newPrice, label: sessionLabel, special },
     ];
 
     return {

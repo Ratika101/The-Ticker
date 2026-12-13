@@ -1,9 +1,17 @@
 "use client";
 
 import React from "react";
+import { SpecialEvent } from "@/lib/types";
+
+export interface SparklinePoint {
+  tick: number;
+  price: number;
+  label: string;
+  special?: SpecialEvent;
+}
 
 interface SparklineProps {
-  data: { tick: number; price: number; label: string }[];
+  data: SparklinePoint[];
   color: string;
   parValue?: number;
   splitThreshold?: number;
@@ -21,11 +29,11 @@ export function Sparkline({
 }: SparklineProps) {
   const width = showAxes ? 420 : 140;
   const padX = showAxes ? 34 : 4;
-  const padY = showAxes ? 14 : 5;
+  const padY = showAxes ? 16 : 5;
   const innerW = width - padX * 2;
   const innerH = height - padY * 2;
 
-  const points =
+  const points: SparklinePoint[] =
     data.length > 0 ? data : [{ tick: 0, price: parValue, label: "Open" }];
 
   const yForPrice = (p: number) => {
@@ -155,6 +163,59 @@ export function Sparkline({
         />
       )}
 
+      {/* Split & Crash Event Markers */}
+      {points.map((pt, i) => {
+        if (!pt.special || pt.special === "NONE") return null;
+        const cx = xForIndex(i);
+        const cy = yForPrice(pt.price);
+        const isSplit = pt.special === "SPLIT";
+
+        return (
+          <g key={`evt-${pt.tick}-${i}`}>
+            <title>
+              {isSplit
+                ? `Bell #${pt.tick} (${pt.label}): 2:1 SPLIT (Reset to ${parValue})`
+                : `Bell #${pt.tick} (${pt.label}): OFF MARKET CRASH (Reset to ${parValue})`}
+            </title>
+
+            {/* Vertical guide ray toward 200 (Split) or 0 (Crash) */}
+            {showAxes && (
+              <line
+                x1={cx}
+                y1={cy}
+                x2={cx}
+                y2={isSplit ? yForPrice(splitThreshold) : yForPrice(0)}
+                stroke={isSplit ? "#1973b8" : "#be123c"}
+                strokeWidth="1.5"
+                strokeDasharray="2 2"
+                strokeOpacity="0.85"
+              />
+            )}
+
+            {/* Marker badge on the price line */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={showAxes ? 7.5 : 4}
+              fill={isSplit ? "#1973b8" : "#be123c"}
+              stroke="#1c1917"
+              strokeWidth="1.5"
+            />
+            {showAxes && (
+              <text
+                x={cx}
+                y={cy + 3}
+                textAnchor="middle"
+                className="fill-[#fbf6ea] text-[9px] font-mono font-black select-none"
+              >
+                {isSplit ? "S" : "✕"}
+              </text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Current price dot */}
       <circle
         cx={xForIndex(points.length - 1)}
         cy={yForPrice(lastPt.price)}
