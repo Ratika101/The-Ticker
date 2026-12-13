@@ -117,7 +117,7 @@ export default function Home() {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#fbf6ea] p-6 text-center text-[#1c1917]">
         <p className="font-mono text-sm" role={loadError ? "alert" : "status"}>
-          {loadError || "Connecting to Supabase..."}
+          {loadError || "Loading Ticker ..."}
         </p>
         {loadError && (
           <button
@@ -280,17 +280,17 @@ export default function Home() {
 
   return (
     <div className="min-h-screen">
-      {/* Live Scrolling Stock Ticker Tape */}
-      <TickerTape
-        stocks={state.stocks}
-        onSelectStock={(id) => {
-          setSelectedStockId(id);
-          setActiveTab("market");
-        }}
-      />
-
       {/* Vintage 1937 Exchange Masthead */}
       <header className="sticky top-0 z-30 border-b-[3px] border-[#1c1917] bg-[#fbf6ea]/95 backdrop-blur">
+        {/* Live Scrolling Stock Ticker Tape */}
+        <TickerTape
+          stocks={state.stocks}
+          onSelectStock={(id) => {
+            setSelectedStockId(id);
+            setActiveTab("market");
+          }}
+        />
+
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[#1c1917] bg-[#1973b8] text-[#f5e38c] shadow-[2px_2px_0px_#1c1917]">
