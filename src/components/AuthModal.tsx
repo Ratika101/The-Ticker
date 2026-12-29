@@ -78,7 +78,7 @@ export function AuthModal({
             </h2>
             <p className="text-xs text-stone-600">
               {mode === "admin"
-                ? "Enter your private host password to manage game settings."
+                ? "Enter host password to manage game settings."
                 : "Join with a Display Name and 4-digit PIN — no email needed."}
             </p>
           </div>

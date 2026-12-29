@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { GameSettings, GameState, Stock } from "@/lib/types";
-import { getMovementBuckets } from "@/lib/engine";
+import { formatCurrency, getMovementBuckets, getNetWorth } from "@/lib/engine";
 import {
   Sliders,
   Clock,
@@ -424,7 +424,7 @@ export function AdminPanel({
               <div>
                 <div className="font-bold text-[#1c1917]">{p.name}</div>
                 <div className="font-mono text-[11px] font-bold text-emerald-800">
-                  Cash: ${p.cash.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  Net Worth: {formatCurrency(getNetWorth(p, stocks))}
                 </div>
               </div>
               {!p.isAdmin && (

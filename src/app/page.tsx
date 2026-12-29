@@ -31,6 +31,7 @@ import {
   Shield,
   LogIn,
   BarChart3,
+  UserRound,
 } from "lucide-react";
 
 type TabKey = "market" | "tape" | "leaderboard" | "odds" | "admin";
@@ -338,14 +339,23 @@ export default function Home() {
                 <span className="rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] px-3 py-1.5 font-mono text-xs font-black text-[#1c1917]">
                   {activePlayer.name}
                 </span>
-                {!isAdmin && (
-                  <button
-                    onClick={() => setAuthModal("admin")}
-                    className="retro-btn inline-flex items-center gap-1 rounded-lg bg-[#e4d6b8] px-2.5 py-1.5 font-mono text-[11px] font-bold text-stone-800"
-                    title="Host Admin Login"
-                  >
+                {isAdmin ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1c1917] bg-[#f5e38c] px-2.5 py-1.5 font-mono text-[11px] font-bold text-stone-800">
                     <Shield className="h-3.5 w-3.5" /> Host
-                  </button>
+                  </span>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1c1917] bg-[#b5d7ee] px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-[#1c1917]">
+                      <UserRound className="h-3.5 w-3.5" /> Player
+                    </span>
+                    <button
+                      onClick={() => setAuthModal("admin")}
+                      className="retro-btn inline-flex items-center gap-1 rounded-lg bg-[#e4d6b8] px-2.5 py-1.5 font-mono text-[11px] font-bold text-stone-800"
+                      title="Host Admin Login"
+                    >
+                      <Shield className="h-3.5 w-3.5" /> Host Login
+                    </button>
+                  </>
                 )}
                 <button
                   onClick={handleLogout}
@@ -361,17 +371,6 @@ export default function Home() {
                 className="retro-btn inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 font-mono text-xs font-black uppercase text-[#fbf6ea]"
               >
                 <LogIn className="h-3.5 w-3.5" /> Join / Sign In
-              </button>
-            )}
-
-            {isAdmin && (
-              <button
-                onClick={handleRingBell}
-                disabled={state.settings.status !== "RUNNING"}
-                className="retro-btn inline-flex items-center gap-2 rounded-lg bg-[#1973b8] px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#fbf6ea] disabled:opacity-40"
-              >
-                <Bell className="h-3.5 w-3.5 text-[#f5e38c]" />
-                Ring {nextBellLabel.split(" ")[0]} Bell
               </button>
             )}
           </div>
@@ -484,7 +483,7 @@ export default function Home() {
           <div className="retro-card-sm rounded-xl bg-[#fbf6ea] p-3.5">
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-600">
               <Landmark className="h-3.5 w-3.5 text-[#1973b8]" />
-              Total Net Worth
+              Net Worth
             </div>
             <div className="mt-1">
               <div className="font-mono text-lg font-black tabular-nums text-[#1c1917] sm:text-xl">
