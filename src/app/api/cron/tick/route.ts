@@ -4,6 +4,8 @@ import {
   getSupabaseAdmin,
   isSupabaseConfigured,
   loadFullGameState,
+  persistMarketPlayerChanges,
+  persistStocks,
 } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -107,7 +109,6 @@ export async function GET(req: NextRequest) {
         tick_number: next.tickNumber,
         next_session_index: nextSessionIndex,
         last_auto_tick_key: tickKey,
-        stocks: next.stocks,
         logs: next.logs,
         updated_at: new Date().toISOString(),
       })
@@ -115,17 +116,8 @@ export async function GET(req: NextRequest) {
 
     if (gsErr) throw gsErr;
 
-    for (const p of next.players) {
-      const { error: pErr } = await supabase
-        .from("players")
-        .update({
-          cash: p.cash,
-          holdings: p.holdings,
-          total_dividends_earned: p.totalDividendsEarned,
-        })
-        .eq("id", p.id);
-      if (pErr) throw pErr;
-    }
+    await persistStocks(supabase, "main", next.stocks);
+    await persistMarketPlayerChanges(supabase, next.players);
 
     return NextResponse.json({
       ok: true,

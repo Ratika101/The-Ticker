@@ -4,6 +4,7 @@ import {
   getSupabaseAdmin,
   isSupabaseConfigured,
   loadFullGameState,
+  persistPlayerHoldings,
 } from "@/lib/supabaseAdmin";
 
 export async function POST(req: NextRequest) {
@@ -79,12 +80,12 @@ export async function POST(req: NextRequest) {
       .from("players")
       .update({
         cash: newCash,
-        holdings: newHoldings,
         last_trade_at: nowMs,
       })
       .eq("id", player.id);
 
     if (updateErr) throw updateErr;
+    await persistPlayerHoldings(supabase, player.id, newHoldings);
 
     // Best-effort heartbeat update (never blocks trading)
     try {

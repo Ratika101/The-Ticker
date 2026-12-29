@@ -1,5 +1,10 @@
 import { runMarketTick } from "./engine";
-import { getSupabaseAdmin, loadFullGameState } from "./supabaseAdmin";
+import {
+  getSupabaseAdmin,
+  loadFullGameState,
+  persistMarketPlayerChanges,
+  persistStocks,
+} from "./supabaseAdmin";
 import { GameState } from "./types";
 
 interface ZonedParts {
@@ -127,7 +132,6 @@ export async function runDueScheduledBellsIfNeeded(): Promise<{
       tick_number: nextState.tickNumber,
       next_session_index: nextSessionIndex,
       last_auto_tick_key: finalKey,
-      stocks: nextState.stocks,
       logs: nextState.logs,
       updated_at: new Date().toISOString(),
     })
@@ -143,18 +147,8 @@ export async function runDueScheduledBellsIfNeeded(): Promise<{
     return { state: reloaded.state, bellsRang: 0 };
   }
 
-  // Persist updated player balances, splits, crashes, and dividends
-  for (const p of nextState.players) {
-    const { error: pErr } = await supabase
-      .from("players")
-      .update({
-        cash: p.cash,
-        holdings: p.holdings,
-        total_dividends_earned: p.totalDividendsEarned,
-      })
-      .eq("id", p.id);
-    if (pErr) throw pErr;
-  }
+  await persistStocks(supabase, "main", nextState.stocks);
+  await persistMarketPlayerChanges(supabase, nextState.players);
 
   return {
     state: { ...nextState, nextSessionIndex },

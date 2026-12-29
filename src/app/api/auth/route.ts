@@ -10,6 +10,7 @@ import {
   DbPlayerRow,
   getSupabaseAdmin,
   isSupabaseConfigured,
+  loadPlayerHoldings,
   loadFullGameState,
   mapDbPlayer,
 } from "@/lib/supabaseAdmin";
@@ -102,13 +103,14 @@ export async function POST(req: NextRequest) {
           { status: 401 }
         );
       }
+      const playerHoldings = await loadPlayerHoldings(supabase, [existing.id]);
       await setSessionCookie({
         playerId: existing.id,
         isAdmin: existing.is_admin || currentSession.isAdmin,
       });
       return NextResponse.json({
         ok: true,
-        player: mapDbPlayer(existing),
+        player: mapDbPlayer(existing, playerHoldings[existing.id] || {}),
         isAdmin: existing.is_admin || currentSession.isAdmin,
       });
     }
@@ -116,13 +118,14 @@ export async function POST(req: NextRequest) {
     // Default: Join as new trader (or sign in if exact name + PIN match)
     if (existing) {
       if (existing.pin_hash === pinHash) {
+        const playerHoldings = await loadPlayerHoldings(supabase, [existing.id]);
         await setSessionCookie({
           playerId: existing.id,
           isAdmin: existing.is_admin || currentSession.isAdmin,
         });
         return NextResponse.json({
           ok: true,
-          player: mapDbPlayer(existing),
+          player: mapDbPlayer(existing, playerHoldings[existing.id] || {}),
           isAdmin: existing.is_admin || currentSession.isAdmin,
         });
       }
@@ -143,7 +146,6 @@ export async function POST(req: NextRequest) {
         pin_hash: pinHash,
         is_admin: currentSession.isAdmin,
         cash: state.settings.startingCash,
-        holdings: {},
         has_borrowed: false,
         loan_owed: 0,
         total_dividends_earned: 0,

@@ -5,6 +5,9 @@ import {
   getSupabaseAdmin,
   isSupabaseConfigured,
   loadFullGameState,
+  persistPlayerHoldings,
+  persistStocks,
+  persistMarketPlayerChanges,
 } from "@/lib/supabaseAdmin";
 import { GameSettings, Stock } from "@/lib/types";
 
@@ -36,7 +39,6 @@ export async function POST(req: NextRequest) {
         .update({
           tick_number: next.tickNumber,
           next_session_index: next.nextSessionIndex,
-          stocks: next.stocks,
           logs: next.logs,
           updated_at: new Date().toISOString(),
         })
@@ -44,18 +46,8 @@ export async function POST(req: NextRequest) {
 
       if (gsErr) throw gsErr;
 
-      // Persist all players' updated cash, holdings (splits/crashes), and dividends
-      for (const p of next.players) {
-        const { error: pErr } = await supabase
-          .from("players")
-          .update({
-            cash: p.cash,
-            holdings: p.holdings,
-            total_dividends_earned: p.totalDividendsEarned,
-          })
-          .eq("id", p.id);
-        if (pErr) throw pErr;
-      }
+      await persistStocks(supabase, "main", next.stocks);
+      await persistMarketPlayerChanges(supabase, next.players);
 
       return NextResponse.json({ ok: true, latestLog: next.logs[0] });
     }
@@ -91,10 +83,10 @@ export async function POST(req: NextRequest) {
       const updatedStocks = state.stocks.map((s) =>
         s.id === stockId ? { ...s, ...patch } : s
       );
+      await persistStocks(supabase, "main", updatedStocks);
       const { error } = await supabase
         .from("game_state")
         .update({
-          stocks: updatedStocks,
           updated_at: new Date().toISOString(),
         })
         .eq("id", "main");
@@ -114,13 +106,13 @@ export async function POST(req: NextRequest) {
           tick_number: 0,
           next_session_index: 0,
           last_auto_tick_key: "",
-          stocks: freshStocks,
           settings: refreshedSettings,
           logs: [],
           updated_at: new Date().toISOString(),
         })
         .eq("id", "main");
       if (gsErr) throw gsErr;
+      await persistStocks(supabase, "main", freshStocks);
 
       // Reset all existing players back to startingCash with empty holdings
       for (const p of state.players) {
@@ -128,7 +120,6 @@ export async function POST(req: NextRequest) {
           .from("players")
           .update({
             cash: state.settings.startingCash,
-            holdings: {},
             has_borrowed: false,
             loan_owed: 0,
             total_dividends_earned: 0,
@@ -136,6 +127,7 @@ export async function POST(req: NextRequest) {
           })
           .eq("id", p.id);
         if (pErr) throw pErr;
+        await persistPlayerHoldings(supabase, p.id, {});
       }
 
       return NextResponse.json({ ok: true });
