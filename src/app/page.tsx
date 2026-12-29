@@ -319,15 +319,15 @@ export default function Home() {
                   {state.settings.status === "RUNNING" ? "Exchange Open" : "Paused"}
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] font-bold text-stone-600">
+              <div className="mt-0.5 flex flex-col items-start gap-1 font-mono text-[11px] font-bold text-stone-600 lg:flex-row lg:items-center lg:gap-x-2.5 lg:gap-y-1">
                 <span>Bell #{state.tickNumber}</span>
-                <span>•</span>
+                <span className="hidden lg:inline">•</span>
                 <CountdownClock
                   settings={state.settings}
                   onBellDue={syncFromServer}
                 />
-                <span>•</span>
-                <span>Ends {state.settings.endDate}</span>
+                <span className="hidden lg:inline">•</span>
+                <span>Game Ends {state.settings.endDate} (end of day)</span>
               </div>
             </div>
           </div>

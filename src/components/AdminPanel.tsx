@@ -146,9 +146,14 @@ export function AdminPanel({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-stone-700">
-                Game End Date
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-stone-700">
+                  Game End Date
+                </label>
+                <span className="whitespace-nowrap text-[11px] text-stone-500">
+                  Game runs through this date.
+                </span>
+              </div>
               <input
                 type="date"
                 value={settings.endDate}

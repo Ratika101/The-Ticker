@@ -63,9 +63,6 @@ export function OddsView({ settings }: OddsViewProps) {
             Live probabilities for every Breakfast, Lunch, and Dinner bell. All 10 stocks roll independently on each bell.
           </p>
         </div>
-        <span className="rounded border border-[#1c1917] bg-[#e4d6b8] px-3 py-1 font-mono text-[11px] font-bold text-stone-700">
-          READ-ONLY • SET BY HOST
-        </span>
       </div>
 
       {/* Action Roll Odds: Above Par vs At/Below Par */}
