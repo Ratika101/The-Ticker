@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
           .update({
             cash: p.cash,
             holdings: p.holdings,
-            total_dividends: p.totalDividends,
+            total_dividends_earned: p.totalDividendsEarned,
           })
           .eq("id", p.id);
         if (pErr) throw pErr;
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
             holdings: {},
             has_borrowed: false,
             loan_owed: 0,
-            total_dividends: 0,
+            total_dividends_earned: 0,
             last_trade_at: null,
           })
           .eq("id", p.id);

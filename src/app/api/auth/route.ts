@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
         holdings: {},
         has_borrowed: false,
         loan_owed: 0,
-        total_dividends: 0,
+        total_dividends_earned: 0,
         last_trade_at: null,
       })
       .select("*")

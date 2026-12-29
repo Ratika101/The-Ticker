@@ -46,7 +46,7 @@ export interface DbPlayerRow {
   holdings: Record<string, number>;
   has_borrowed: boolean;
   loan_owed: number | string;
-  total_dividends: number | string;
+  total_dividends_earned: number | string;
   last_trade_at: number | null;
   last_seen_at?: number | null;
 }
@@ -60,7 +60,7 @@ export function mapDbPlayer(row: DbPlayerRow): Player {
     holdings: row.holdings || {},
     hasBorrowed: Boolean(row.has_borrowed),
     loanOwed: Number(row.loan_owed),
-    totalDividends: Number(row.total_dividends),
+    totalDividendsEarned: Number(row.total_dividends_earned),
     lastTradeAt: row.last_trade_at ? Number(row.last_trade_at) : null,
     lastSeenAt: row.last_seen_at ? Number(row.last_seen_at) : null,
   };

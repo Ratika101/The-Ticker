@@ -43,7 +43,7 @@ const GUEST_PLAYER: Player = {
   holdings: {},
   hasBorrowed: false,
   loanOwed: 0,
-  totalDividends: 0,
+  totalDividendsEarned: 0,
   lastTradeAt: null,
 };
 
@@ -507,7 +507,7 @@ export default function Home() {
             <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase tracking-wider text-amber-950/75">
               <span className="flex items-center gap-1.5">
                 <Coins className="h-3.5 w-3.5" />
-                Dividends Paid
+                Dividends Earned
               </span>
               {canBorrow && (
                 <button
@@ -519,7 +519,7 @@ export default function Home() {
               )}
             </div>
             <div className="mt-1 font-mono text-xl font-black tabular-nums text-[#1c1917]">
-              {isSignedIn ? formatCurrency(activePlayer.totalDividends) : "—"}
+              {isSignedIn ? formatCurrency(activePlayer.totalDividendsEarned) : "—"}
             </div>
           </div>
         </div>

@@ -150,7 +150,7 @@ export async function runDueScheduledBellsIfNeeded(): Promise<{
       .update({
         cash: p.cash,
         holdings: p.holdings,
-        total_dividends: p.totalDividends,
+        total_dividends_earned: p.totalDividendsEarned,
       })
       .eq("id", p.id);
     if (pErr) throw pErr;

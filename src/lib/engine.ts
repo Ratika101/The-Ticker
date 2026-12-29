@@ -73,7 +73,7 @@ export function createInitialPlayers(startingCash = 5000): Player[] {
       holdings: {},
       hasBorrowed: false,
       loanOwed: 0,
-      totalDividends: 0,
+      totalDividendsEarned: 0,
       lastTradeAt: null,
     },
     {
@@ -84,7 +84,7 @@ export function createInitialPlayers(startingCash = 5000): Player[] {
       holdings: { gold: 1000, oil: 1000 },
       hasBorrowed: false,
       loanOwed: 0,
-      totalDividends: 0,
+      totalDividendsEarned: 0,
       lastTradeAt: null,
     },
     {
@@ -95,7 +95,7 @@ export function createInitialPlayers(startingCash = 5000): Player[] {
       holdings: { bonds: 1500, stock7: 1500 },
       hasBorrowed: false,
       loanOwed: 0,
-      totalDividends: 0,
+      totalDividendsEarned: 0,
       lastTradeAt: null,
     },
   ];
@@ -227,8 +227,8 @@ export function runMarketTick(
         if (shares > 0) {
           const payout = Number((shares * payoutPerShare).toFixed(2));
           player.cash = Number((player.cash + payout).toFixed(2));
-          player.totalDividends = Number(
-            (player.totalDividends + payout).toFixed(2)
+          player.totalDividendsEarned = Number(
+            (player.totalDividendsEarned + payout).toFixed(2)
           );
           dividendPaidTotal = Number((dividendPaidTotal + payout).toFixed(2));
         }

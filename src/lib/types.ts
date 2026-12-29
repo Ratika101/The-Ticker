@@ -31,8 +31,8 @@ export interface Player {
   hasBorrowed: boolean;
   /** Total loan owed at game end (loan + borrowing charge) */
   loanOwed: number;
-  /** Total dividends collected over the game */
-  totalDividends: number;
+  /** Total dividends earned over the game */
+  totalDividendsEarned: number;
   /** Timestamp of last trade (ms) for optional cooldown */
   lastTradeAt: number | null;
   /** Hidden server heartbeat timestamp (ms) used only for green/red online dot */

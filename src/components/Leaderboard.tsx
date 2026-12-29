@@ -105,7 +105,7 @@ export function Leaderboard({
                 <th className="px-5 py-3">Trader</th>
                 <th className="px-5 py-3 text-right">Cash</th>
                 <th className="px-5 py-3 text-right">Certificates</th>
-                <th className="px-5 py-3 text-right">Dividends</th>
+                <th className="px-5 py-3 text-right">Dividends Earned</th>
                 <th className="px-5 py-3 text-right">Net Worth</th>
                 <th className="px-5 py-3 text-right">Return</th>
                 <th className="px-5 py-3">Top Positions</th>
@@ -173,7 +173,7 @@ export function Leaderboard({
                         {formatCurrency(holdingsVal)}
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono font-bold tabular-nums text-amber-800">
-                        {formatCurrency(player.totalDividends)}
+                        {formatCurrency(player.totalDividendsEarned)}
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono font-black tabular-nums text-[#1c1917]">
                         {formatCurrency(netWorth)}
@@ -286,10 +286,10 @@ export function Leaderboard({
               </div>
               <div className="rounded-lg border-2 border-[#1c1917] bg-[#f6d5b2] p-2.5">
                 <div className="font-mono text-[10px] font-bold text-amber-950/75 uppercase">
-                  Dividends
+                  Dividends Earned
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-black tabular-nums text-[#1c1917]">
-                  {formatCurrency(selectedEntry.player.totalDividends)}
+                  {formatCurrency(selectedEntry.player.totalDividendsEarned)}
                 </div>
               </div>
             </div>
