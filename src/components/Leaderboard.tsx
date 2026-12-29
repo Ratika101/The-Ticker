@@ -155,7 +155,7 @@ export function Leaderboard({
                           </span>
                           <Eye className="h-3.5 w-3.5 text-[#1973b8]" />
                           {player.isAdmin && (
-                            <span className="inline-flex items-center gap-1 rounded border border-[#1c1917] bg-[#1973b8] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            <span className="inline-flex items-center gap-1 rounded border border-[#1c1917] bg-[#f5e38c] px-1.5 py-0.5 text-[10px] font-bold text-stone-800">
                               <Shield className="h-3 w-3" /> Host
                             </span>
                           )}
@@ -232,7 +232,7 @@ export function Leaderboard({
                     {selectedEntry.player.name}
                   </h3>
                   {selectedEntry.player.isAdmin && (
-                    <span className="inline-flex items-center gap-1 rounded border border-[#1c1917] bg-[#1973b8] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded border border-[#1c1917] bg-[#f5e38c] px-1.5 py-0.5 text-[10px] font-bold text-stone-800">
                       <Shield className="h-3 w-3" /> Host
                     </span>
                   )}
