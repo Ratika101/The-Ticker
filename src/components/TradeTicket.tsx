@@ -57,11 +57,18 @@ export function TradeTicket({
         specialByTick.set(log.tickNumber, r.special);
       }
     }
+    const eventTicks = new Set(
+      stock.history
+        .filter((pt) => pt.special === "SPLIT" || pt.special === "CRASH")
+        .map((pt) => pt.tick)
+    );
     return stock.history.map((pt) => {
       const resolvedSpecial: SpecialEvent =
         pt.special && pt.special !== "NONE"
           ? pt.special
-          : specialByTick.get(pt.tick) || "NONE";
+          : eventTicks.has(pt.tick)
+            ? "NONE"
+            : specialByTick.get(pt.tick) || "NONE";
       return {
         ...pt,
         special: resolvedSpecial,
@@ -129,11 +136,8 @@ export function TradeTicket({
 
       {/* Vintage Paper Chart */}
       <div className="my-3.5 rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] p-3">
-        <div className="mb-1 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-stone-600">
+        <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-stone-600">
           <span>Quotation History</span>
-          <span>
-            Splits: {stock.splits} • Crashes: {stock.crashes}
-          </span>
         </div>
         <Sparkline
           data={enrichedHistory}

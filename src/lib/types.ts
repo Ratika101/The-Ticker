@@ -14,7 +14,13 @@ export interface Stock {
   lastAmount: number;
   lastSpecial: SpecialEvent;
   /** Recent price points for sparklines & charts */
-  history: { tick: number; price: number; label: string; special?: SpecialEvent }[];
+  history: {
+    tick: number;
+    price: number;
+    label: string;
+    special?: SpecialEvent;
+    breakBefore?: boolean;
+  }[];
   splits: number;
   crashes: number;
 }

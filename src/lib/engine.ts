@@ -278,10 +278,46 @@ export function runMarketTick(
       wasBelowPar,
     });
 
-    const history = [
-      ...stock.history.slice(-29),
-      { tick: nextTick, price: newPrice, label: sessionLabel, special },
-    ];
+    const historyPoints =
+      special === "SPLIT"
+        ? [
+            {
+              tick: nextTick,
+              price: settings.splitThreshold,
+              label: sessionLabel,
+              special,
+            },
+            {
+              tick: nextTick,
+              price: newPrice,
+              label: sessionLabel,
+              special: "NONE" as const,
+              breakBefore: true,
+            },
+          ]
+        : special === "CRASH"
+          ? [
+              {
+                tick: nextTick,
+                price: Math.max(0, settings.crashThreshold),
+                label: sessionLabel,
+                special,
+              },
+              {
+                tick: nextTick,
+                price: newPrice,
+                label: sessionLabel,
+                special: "NONE" as const,
+                breakBefore: true,
+              },
+            ]
+          : [{ tick: nextTick, price: newPrice, label: sessionLabel, special }];
+
+    const allHistory = [...stock.history, ...historyPoints];
+    const retainedTicks = new Set(
+      [...new Set(allHistory.map((point) => point.tick))].slice(-30)
+    );
+    const history = allHistory.filter((point) => retainedTicks.has(point.tick));
 
     return {
       ...stock,
