@@ -8,6 +8,7 @@ import {
   StockTickResult,
   TickLog,
 } from "./types";
+import { MAX_STOCK_HISTORY_TICKS } from "./constants";
 
 export const DEFAULT_SETTINGS: GameSettings = {
   gameName: "THE TICKER // SEASON 1",
@@ -315,7 +316,9 @@ export function runMarketTick(
 
     const allHistory = [...stock.history, ...historyPoints];
     const retainedTicks = new Set(
-      [...new Set(allHistory.map((point) => point.tick))].slice(-30)
+      [...new Set(allHistory.map((point) => point.tick))].slice(
+        -MAX_STOCK_HISTORY_TICKS
+      )
     );
     const history = allHistory.filter((point) => retainedTicks.has(point.tick));
 

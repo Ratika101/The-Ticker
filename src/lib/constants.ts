@@ -1,0 +1,1 @@
+export const MAX_STOCK_HISTORY_TICKS = 30;
