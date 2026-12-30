@@ -72,6 +72,13 @@ interface DbHoldingRow {
   shares: number | string;
 }
 
+interface DbBellPortfolioRow {
+  player_id: string;
+  cash: number | string;
+  loan_owed: number | string;
+  total_dividends_earned: number | string;
+}
+
 function mapDbStock(row: DbStockRow): Stock {
   return {
     id: row.id,
@@ -185,6 +192,18 @@ export async function persistPlayerHoldings(
   if (insertError) throw insertError;
 }
 
+export async function persistBellPortfolioSnapshot(
+  supabase: SupabaseClient,
+  tickNumber: number,
+  force = false
+): Promise<void> {
+  const { error } = await supabase.rpc("refresh_bell_portfolio_snapshot", {
+    p_tick_number: tickNumber,
+    p_force: force,
+  });
+  if (error) throw error;
+}
+
 export async function persistMarketPlayerChanges(
   supabase: SupabaseClient,
   players: Player[]
@@ -207,6 +226,7 @@ export async function persistMarketPlayerChanges(
  */
 export async function loadFullGameState(): Promise<{
   state: GameState;
+  publicPlayers: Player[];
   lastAutoTickKey: string;
 }> {
   const supabase = getSupabaseAdmin();
@@ -266,9 +286,52 @@ export async function loadFullGameState(): Promise<{
   const players = playerRows.map((player) =>
     mapDbPlayer(player, playerHoldings[player.id] || {})
   );
+  const playerIds = playerRows.map((player) => player.id);
+  let snapshotRows: DbBellPortfolioRow[] = [];
+  let snapshotHoldingRows: DbHoldingRow[] = [];
+  if (playerIds.length > 0) {
+    const { data: snapshotData, error: snapshotsErr } = await supabase
+      .from("bell_portfolios")
+      .select("player_id, cash, loan_owed, total_dividends_earned")
+      .in("player_id", playerIds);
+    if (snapshotsErr) throw snapshotsErr;
+    snapshotRows = snapshotData as DbBellPortfolioRow[];
+
+    const { data: snapshotHoldings, error: snapshotHoldingsErr } = await supabase
+      .from("bell_holdings")
+      .select("player_id, stock_id, shares")
+      .in("player_id", playerIds);
+    if (snapshotHoldingsErr) throw snapshotHoldingsErr;
+    snapshotHoldingRows = snapshotHoldings as DbHoldingRow[];
+  }
+
+  const publicHoldings: Record<string, Record<string, number>> = {};
+  for (const holding of snapshotHoldingRows) {
+    publicHoldings[holding.player_id] ||= {};
+    publicHoldings[holding.player_id][holding.stock_id] = Number(holding.shares);
+  }
+  const snapshotsByPlayer = new Map(
+    snapshotRows.map((snapshot) => [snapshot.player_id, snapshot])
+  );
+  const publicPlayers = playerRows.map((row) => {
+    const snapshot = snapshotsByPlayer.get(row.id);
+    const player = mapDbPlayer(row, publicHoldings[row.id] || {});
+    return {
+      ...player,
+      cash: snapshot
+        ? Number(snapshot.cash)
+        : { ...DEFAULT_SETTINGS, ...gameRow.settings }.startingCash,
+      loanOwed: snapshot ? Number(snapshot.loan_owed) : 0,
+      totalDividendsEarned: snapshot
+        ? Number(snapshot.total_dividends_earned)
+        : 0,
+      lastTradeAt: null,
+    };
+  });
 
   return {
     lastAutoTickKey: gameRow.last_auto_tick_key || "",
+    publicPlayers,
     state: {
       tickNumber: gameRow.tick_number,
       nextSessionIndex: gameRow.next_session_index,

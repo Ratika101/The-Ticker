@@ -4,6 +4,7 @@ import {
   getSupabaseAdmin,
   isSupabaseConfigured,
   loadFullGameState,
+  persistBellPortfolioSnapshot,
   persistMarketPlayerChanges,
   persistStocks,
 } from "@/lib/supabaseAdmin";
@@ -118,6 +119,7 @@ export async function GET(req: NextRequest) {
 
     await persistStocks(supabase, "main", next.stocks);
     await persistMarketPlayerChanges(supabase, next.players);
+    await persistBellPortfolioSnapshot(supabase, next.tickNumber);
 
     return NextResponse.json({
       ok: true,

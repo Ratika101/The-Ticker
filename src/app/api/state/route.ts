@@ -14,7 +14,7 @@ export async function GET() {
   }
 
   try {
-    const [{ state, bellsRang }, session] = await Promise.all([
+    const [{ state, publicPlayers, bellsRang }, session] = await Promise.all([
       runDueScheduledBellsIfNeeded(),
       getSession(),
     ]);
@@ -38,18 +38,21 @@ export async function GET() {
       }
     }
 
-    const playersWithLiveSelf = currentPlayer
-      ? state.players.map((p) =>
-          p.id === currentPlayer ? { ...p, lastSeenAt: nowMs } : p
-        )
-      : state.players;
+    const livePlayer = currentPlayer
+      ? state.players.find((player) => player.id === currentPlayer)
+      : null;
+    const visiblePlayers = publicPlayers.map((player) =>
+      player.id === currentPlayer && livePlayer
+        ? { ...livePlayer, lastSeenAt: nowMs }
+        : player
+    );
 
     return NextResponse.json({
       mode: "supabase",
       bellsRang,
       state: {
         ...state,
-        players: playersWithLiveSelf,
+        players: visiblePlayers,
         activePlayerId: currentPlayer || "",
       },
       session: {

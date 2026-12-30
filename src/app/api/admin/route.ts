@@ -5,6 +5,7 @@ import {
   getSupabaseAdmin,
   isSupabaseConfigured,
   loadFullGameState,
+  persistBellPortfolioSnapshot,
   persistPlayerHoldings,
   persistStocks,
   persistMarketPlayerChanges,
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
 
       await persistStocks(supabase, "main", next.stocks);
       await persistMarketPlayerChanges(supabase, next.players);
+      await persistBellPortfolioSnapshot(supabase, next.tickNumber);
 
       return NextResponse.json({ ok: true, latestLog: next.logs[0] });
     }
@@ -129,6 +131,7 @@ export async function POST(req: NextRequest) {
         if (pErr) throw pErr;
         await persistPlayerHoldings(supabase, p.id, {});
       }
+      await persistBellPortfolioSnapshot(supabase, 0, true);
 
       return NextResponse.json({ ok: true });
     }

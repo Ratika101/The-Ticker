@@ -2,6 +2,7 @@ import { runMarketTick } from "./engine";
 import {
   getSupabaseAdmin,
   loadFullGameState,
+  persistBellPortfolioSnapshot,
   persistMarketPlayerChanges,
   persistStocks,
 } from "./supabaseAdmin";
@@ -46,12 +47,13 @@ function toMinutes(hhmm: string): number {
  */
 export async function runDueScheduledBellsIfNeeded(): Promise<{
   state: GameState;
+  publicPlayers: GameState["players"];
   bellsRang: number;
 }> {
-  let { state, lastAutoTickKey } = await loadFullGameState();
+  let { state, publicPlayers, lastAutoTickKey } = await loadFullGameState();
 
   if (state.settings.status !== "RUNNING") {
-    return { state, bellsRang: 0 };
+    return { state, publicPlayers, bellsRang: 0 };
   }
 
   const tz = state.settings.timezone || "America/New_York";
@@ -108,7 +110,7 @@ export async function runDueScheduledBellsIfNeeded(): Promise<{
   }
 
   if (dueBells.length === 0) {
-    return { state, bellsRang: 0 };
+    return { state, publicPlayers, bellsRang: 0 };
   }
 
   // Run all due bells sequentially in memory
@@ -144,14 +146,23 @@ export async function runDueScheduledBellsIfNeeded(): Promise<{
   // If another request already processed this bell, reload fresh state and return
   if (!updatedRows || updatedRows.length === 0) {
     const reloaded = await loadFullGameState();
-    return { state: reloaded.state, bellsRang: 0 };
+    return {
+      state: reloaded.state,
+      publicPlayers: reloaded.publicPlayers,
+      bellsRang: 0,
+    };
   }
 
   await persistStocks(supabase, "main", nextState.stocks);
   await persistMarketPlayerChanges(supabase, nextState.players);
+  await persistBellPortfolioSnapshot(supabase, nextState.tickNumber);
 
   return {
     state: { ...nextState, nextSessionIndex },
+    publicPlayers: nextState.players.map((player) => ({
+      ...player,
+      lastTradeAt: null,
+    })),
     bellsRang: dueBells.length,
   };
 }
