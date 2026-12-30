@@ -90,6 +90,9 @@ export function Leaderboard({
             <p className="mt-0.5 text-[11px] text-sky-100">
               Tap any trader to inspect their full portfolio &amp; stock certificates
             </p>
+            <p className="mt-0.5 text-[11px] text-sky-100">
+              Other players portfolios are updates at every bell
+            </p>
           </div>
           <span className="rounded border border-[#1c1917] bg-[#f5e38c] px-2.5 py-0.5 font-mono text-xs font-black text-[#1c1917]">
             {players.length} Traders
