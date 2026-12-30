@@ -124,26 +124,6 @@ export function getMovementDistribution(settings: GameSettings): {
   }));
 }
 
-/**
- * Summarizes the movement distribution into 4 human-readable buckets for the Admin Panel.
- */
-export function getMovementBuckets(settings: GameSettings) {
-  const dist = getMovementDistribution(settings);
-  const buckets = [
-    { label: "5 – 20 pts", min: 5, max: 20, prob: 0 },
-    { label: "25 – 45 pts", min: 25, max: 45, prob: 0 },
-    { label: "50 – 75 pts", min: 50, max: 75, prob: 0 },
-    { label: "80 – 100 pts", min: 80, max: 100, prob: 0 },
-  ];
-
-  for (const item of dist) {
-    const b = buckets.find((x) => item.amount >= x.min && item.amount <= x.max);
-    if (b) b.prob += item.probability;
-  }
-
-  return buckets;
-}
-
 /** Rolls a weighted movement amount from minMove..maxMove */
 export function rollWeightedMove(settings: GameSettings): number {
   const dist = getMovementDistribution(settings);

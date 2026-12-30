@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { GameSettings, GameState, Stock } from "@/lib/types";
-import { formatCurrency, getMovementBuckets, getNetWorth } from "@/lib/engine";
+import {
+  formatCurrency,
+  getMovementDistribution,
+  getNetWorth,
+} from "@/lib/engine";
+import { MovementProbabilityChart } from "./MovementProbabilityChart";
 import {
   Sliders,
   Clock,
@@ -34,8 +39,24 @@ export function AdminPanel({
 }: AdminPanelProps) {
   const { settings, stocks, players } = state;
   const [confirmReset, setConfirmReset] = useState(false);
+  const [volatilityDecay, setVolatilityDecay] = useState(
+    settings.volatilityDecay
+  );
 
-  const buckets = getMovementBuckets(settings);
+  useEffect(() => {
+    setVolatilityDecay(settings.volatilityDecay);
+  }, [settings.volatilityDecay]);
+
+  const movementDistribution = getMovementDistribution({
+    ...settings,
+    volatilityDecay,
+  });
+
+  const saveVolatilityDecay = () => {
+    if (volatilityDecay !== settings.volatilityDecay) {
+      onUpdateSettings({ volatilityDecay });
+    }
+  };
 
   const handleScheduleTimeChange = (idx: 0 | 1 | 2, val: string) => {
     const next: [string, string, string] = [...settings.scheduleTimes];
@@ -243,7 +264,7 @@ export function AdminPanel({
               Weighted Movement Curve
             </div>
             <span className="rounded border border-[#1c1917] bg-[#f5e38c] px-2 py-0.5 font-mono text-xs font-black text-[#1c1917]">
-              {settings.volatilityDecay.toFixed(2)}
+              {volatilityDecay.toFixed(2)}
             </span>
           </div>
 
@@ -257,10 +278,10 @@ export function AdminPanel({
               min={0.6}
               max={0.95}
               step={0.01}
-              value={settings.volatilityDecay}
-              onChange={(e) =>
-                onUpdateSettings({ volatilityDecay: Number(e.target.value) })
-              }
+              value={volatilityDecay}
+              onChange={(e) => setVolatilityDecay(Number(e.target.value))}
+              onPointerUp={saveVolatilityDecay}
+              onKeyUp={saveVolatilityDecay}
               className="w-full accent-[#1973b8]"
             />
             <div className="mt-1 flex justify-between font-mono text-[11px] font-bold text-stone-600">
@@ -270,31 +291,7 @@ export function AdminPanel({
             </div>
           </div>
 
-          <div className="space-y-2.5 rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] p-3.5">
-            {buckets.map((b) => {
-              const pct = b.prob * 100;
-              return (
-                <div key={b.label} className="space-y-1">
-                  <div className="flex justify-between font-mono text-xs">
-                    <span className="font-bold text-stone-700">{b.label}</span>
-                    <span className="font-black text-[#1c1917]">
-                      {pct >= 1
-                        ? `${pct.toFixed(1)}%`
-                        : pct >= 0.01
-                          ? `${pct.toFixed(2)}%`
-                          : `${pct.toFixed(4)}%`}
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
-                    <div
-                      className="h-full bg-[#1973b8] transition-all duration-200"
-                      style={{ width: `${Math.min(100, pct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <MovementProbabilityChart data={movementDistribution} />
 
           <div className="grid grid-cols-3 gap-2.5 pt-1">
             <div>

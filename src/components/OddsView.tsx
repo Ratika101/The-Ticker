@@ -2,11 +2,8 @@
 
 import React from "react";
 import { GameSettings } from "@/lib/types";
-import {
-  formatCurrency,
-  getMovementBuckets,
-  getMovementDistribution,
-} from "@/lib/engine";
+import { formatCurrency, getMovementDistribution } from "@/lib/engine";
+import { MovementProbabilityChart } from "./MovementProbabilityChart";
 import {
   BarChart3,
   Clock,
@@ -22,18 +19,8 @@ interface OddsViewProps {
   settings: GameSettings;
 }
 
-function formatExactPct(prob: number): string {
-  const pct = prob * 100;
-  if (pct <= 0) return "0%";
-  if (pct >= 1) return `${pct.toFixed(1)}%`;
-  if (pct >= 0.01) return `${pct.toFixed(2)}%`;
-  if (pct >= 0.0001) return `${pct.toFixed(4)}%`;
-  return `${pct.toPrecision(2)}%`;
-}
-
 export function OddsView({ settings }: OddsViewProps) {
-  const buckets = getMovementBuckets(settings);
-  const fullDist = getMovementDistribution(settings);
+  const movementDistribution = getMovementDistribution(settings);
 
   // Action odds above par (>100)
   const upW = Math.max(0, settings.upWeight);
@@ -167,47 +154,13 @@ export function OddsView({ settings }: OddsViewProps) {
             </span>
           </div>
 
-          {/* 4 Summary Buckets */}
-          <div className="mb-5 space-y-2.5 rounded-lg border-2 border-[#1c1917] bg-[#f4ebd9] p-3.5">
-            {buckets.map((b) => {
-              const pct = b.prob * 100;
-              return (
-                <div key={b.label} className="space-y-1">
-                  <div className="flex justify-between font-mono text-xs">
-                    <span className="font-bold text-stone-700">{b.label}</span>
-                    <span className="font-black tabular-nums text-[#1c1917]">
-                      {formatExactPct(b.prob)}
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#1c1917] bg-white">
-                    <div
-                      className="h-full bg-[#1973b8]"
-                      style={{ width: `${Math.min(100, pct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Exact Per-Step Breakdown */}
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-stone-600 mb-2">
-            Exact Odds Per Point Jump
-          </div>
-          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5">
-            {fullDist.map((item) => (
-              <div
-                key={item.amount}
-                className="rounded border border-[#1c1917]/40 bg-[#f4ebd9] px-2 py-1.5 text-center font-mono"
-              >
-                <div className="text-xs font-black text-[#1c1917]">
-                  ±{item.amount}
-                </div>
-                <div className="text-[10px] font-bold tabular-nums text-[#1973b8]">
-                  {formatExactPct(item.probability)}
-                </div>
-              </div>
-            ))}
+          <MovementProbabilityChart data={movementDistribution} />
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#1c1917]/30 bg-sky-50 p-2.5 text-xs text-stone-700">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1973b8]" />
+            <p>
+              When rolling a stocks movement, each swing size has its own chance of being rolled. Smaller
+              swings are more common, while larger swings are rarer.
+            </p>
           </div>
         </div>
 
