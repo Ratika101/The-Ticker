@@ -75,6 +75,8 @@ export function Leaderboard({
   const selectedRank = selectedEntry
     ? ranked.findIndex((r) => r.player.id === selectedEntry.player.id) + 1
     : 0;
+  const viewingOwnPortfolio =
+    selectedEntry?.player.id === activePlayerId;
 
   return (
     <>
@@ -91,7 +93,7 @@ export function Leaderboard({
               Tap any trader to inspect their full portfolio &amp; stock certificates
             </p>
             <p className="mt-0.5 text-[11px] text-sky-100">
-              Other players portfolios are updates at every bell
+              Other players&apos; portfolios update after each bell
             </p>
           </div>
           <span className="rounded border border-[#1c1917] bg-[#f5e38c] px-2.5 py-0.5 font-mono text-xs font-black text-[#1c1917]">
@@ -301,8 +303,13 @@ export function Leaderboard({
             <div>
               <div className="mb-2.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-display text-sm font-black text-[#1c1917] uppercase">
-                  <Award className="h-4 w-4 text-[#1973b8]" />
-                  Current Stock Certificates ({selectedEntry.allHoldings.length})
+                  <Award className="h-4 w-4 shrink-0 text-[#1973b8]" />
+                  <span className="leading-none">
+                    Current Stock Certificates ({selectedEntry.allHoldings.length})
+                  </span>
+                  <span className="relative bottom-px inline-flex self-end whitespace-nowrap font-mono text-[10px] font-bold leading-none normal-case tracking-normal text-stone-600">
+                    — {viewingOwnPortfolio ? "Up to date" : "Updates after each bell"}
+                  </span>
                 </span>
                 {selectedEntry.player.loanOwed > 0 && (
                   <span className="rounded border border-rose-800 bg-rose-100 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-800">
